@@ -1,0 +1,33 @@
+spring.application.name=huepro
+
+# Server
+server.port=8080
+
+# Database
+spring.datasource.url=jdbc:postgresql://localhost:5432/huepro
+spring.datasource.username=postgres
+spring.datasource.password=YOUR_PASSWORD_HERE
+spring.datasource.driver-class-name=org.postgresql.Driver
+
+# JPA
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+spring.jpa.properties.hibernate.format_sql=true
+
+# JWT
+app.jwt.secret=YOUR_BASE64_JWT_SECRET
+app.jwt.expiration=86400000
+
+# Spotify
+spotify.client.id=YOUR_SPOTIFY_CLIENT_ID
+spotify.client.secret=YOUR_SPOTIFY_CLIENT_SECRET
+spotify.redirect.uri=http://127.0.0.1:8080/api/auth/spotify/callback
+
+# Unsplash
+unsplash.access.key=YOUR_UNSPLASH_ACCESS_KEY
+
+# Cloudinary
+cloudinary.cloud.name=YOUR_CLOUD_NAME
+cloudinary.api.key=YOUR_API_KEY
+cloudinary.api.secret=YOUR_API_SECRET

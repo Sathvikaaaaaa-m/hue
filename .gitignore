@@ -1,0 +1,9 @@
+# Backend build
+huepro/target/
+
+# Frontend dependencies and build
+hue-frontend/node_modules/
+hue-frontend/dist/
+
+# SECRETS — never commit
+huepro/src/main/resources/application.properties

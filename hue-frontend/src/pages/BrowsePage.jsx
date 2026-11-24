@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { searchImages } from '../api/unsplash';
 import { getMyBoards } from '../api/boards';
+import { addBoardImage, toImagePayload } from '../api/boardImages';
 import styles from './BrowsePage.module.css';
 
 export default function BrowsePage() {
@@ -10,7 +11,12 @@ export default function BrowsePage() {
   const [boards, setBoards] = useState([]);
   const [selectedImage, setSelectedImage] = useState(null);
   const [showBoardPicker, setShowBoardPicker] = useState(false);
-  const [added, setAdded] = useState(null);
+  const [toast, setToast] = useState('');
+
+  const showToast = (message) => {
+    setToast(message);
+    setTimeout(() => setToast(''), 2500);
+  };
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -20,7 +26,7 @@ export default function BrowsePage() {
       const res = await searchImages(query, 1, 24);
       setResults(res.data.results || []);
     } catch (err) {
-      console.error(err);
+      showToast('Search failed. Try again.');
     } finally {
       setSearching(false);
     }
@@ -31,28 +37,24 @@ export default function BrowsePage() {
     try {
       const res = await getMyBoards();
       setBoards(res.data);
+      setShowBoardPicker(true);
     } catch (err) {
-      console.error(err);
+      showToast('Could not load your boards.');
     }
-    setShowBoardPicker(true);
   };
 
-  const handleBoardSelect = (board) => {
-    // Store in localStorage for the board page to pick up
-    const key = `board_images_${board.id}`;
-    const existing = JSON.parse(localStorage.getItem(key) || '[]');
-    const newImage = {
-      id: selectedImage.id,
-      url: selectedImage.urls.regular,
-      small: selectedImage.urls.small,
-      alt: selectedImage.alt_description || 'image',
-      width: selectedImage.width,
-      height: selectedImage.height,
-    };
-    localStorage.setItem(key, JSON.stringify([...existing, newImage]));
-    setAdded(board.title);
+  const handleBoardSelect = async (board) => {
     setShowBoardPicker(false);
-    setTimeout(() => setAdded(null), 2000);
+    try {
+      await addBoardImage(board.id, toImagePayload(selectedImage));
+      showToast(`Added to ${board.title}`);
+    } catch (err) {
+      if (err.response?.status === 409) {
+        showToast(`Already on ${board.title}`);
+      } else {
+        showToast('Could not add image. Try again.');
+      }
+    }
   };
 
   return (
@@ -73,13 +75,11 @@ export default function BrowsePage() {
         </form>
       </div>
 
-      {added && (
-        <div className={styles.toast}>Added to {added}</div>
-      )}
+      {toast && <div className={styles.toast}>{toast}</div>}
 
       {results.length === 0 && !searching && (
         <div className={styles.empty}>
-          <p>Search for anything — rain, neon city, soft light, film grain...</p>
+          <p>Search for anything: rain, neon city, soft light, film grain...</p>
         </div>
       )}
 
@@ -87,23 +87,19 @@ export default function BrowsePage() {
         {results.map((img) => (
           <div key={img.id} className={styles.gridItem}>
             <img src={img.urls.small} alt={img.alt_description || 'image'} />
-            <button
-              className={styles.addBtn}
-              onClick={() => handleAddToBoard(img)}
-            >
+            <button className={styles.addBtn} onClick={() => handleAddToBoard(img)}>
               + Add to board
             </button>
           </div>
         ))}
       </div>
 
-      {/* Board Picker Modal */}
       {showBoardPicker && (
         <div className={styles.modalOverlay} onClick={() => setShowBoardPicker(false)}>
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
             <h3 className={styles.modalTitle}>Add to which board?</h3>
             {boards.length === 0 && (
-              <p className={styles.modalHint}>No boards yet — create one first.</p>
+              <p className={styles.modalHint}>No boards yet. Create one first.</p>
             )}
             <div className={styles.boardList}>
               {boards.map((board) => (

@@ -1,72 +1,96 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getBoardById } from '../api/boards';
+import {
+  getBoardImages,
+  addBoardImage,
+  removeBoardImage,
+  toImagePayload,
+} from '../api/boardImages';
 import { searchImages } from '../api/unsplash';
 import styles from './BoardPage.module.css';
+
+const COLUMN_COUNT = 3;
+
+// Pinterest-style: each image goes into whichever column is currently shortest
+const getColumns = (images) => {
+  const cols = Array.from({ length: COLUMN_COUNT }, () => ({ items: [], height: 0 }));
+  images.forEach((img) => {
+    const target = cols.reduce((a, b) => (b.height < a.height ? b : a));
+    target.items.push(img);
+    target.height += img.width && img.height ? img.height / img.width : 1;
+  });
+  return cols.map((c) => c.items);
+};
 
 export default function BoardPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [board, setBoard] = useState(null);
   const [images, setImages] = useState([]);
-  const [tracks, setTracks] = useState([]);
+  const [tracks] = useState([]);
   const [imageQuery, setImageQuery] = useState('');
   const [imageResults, setImageResults] = useState([]);
-  const [addedIds, setAddedIds] = useState(new Set());
   const [searching, setSearching] = useState(false);
   const [activePanel, setActivePanel] = useState('images');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
- useEffect(() => {
-  const fetchBoard = async () => {
-    try {
-      const res = await getBoardById(id);
-      setBoard(res.data);
+  const addedIds = new Set(images.map((img) => img.externalId));
 
-      // Load any images added from Browse page
-      const key = `board_images_${id}`;
-      const saved = JSON.parse(localStorage.getItem(key) || '[]');
-      if (saved.length > 0) setImages(saved);
-    } catch (err) {
-      navigate('/dashboard');
-    } finally {
-      setLoading(false);
-    }
-  };
-  fetchBoard();
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const [boardRes, imagesRes] = await Promise.all([
+          getBoardById(id),
+          getBoardImages(id),
+        ]);
+        setBoard(boardRes.data);
+        setImages(imagesRes.data);
+      } catch (err) {
+        navigate('/dashboard');
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
   }, [id]);
-   
 
   const handleImageSearch = async (e) => {
     e.preventDefault();
     if (!imageQuery.trim()) return;
     setSearching(true);
+    setError('');
     try {
       const res = await searchImages(imageQuery);
       setImageResults(res.data.results || []);
     } catch (err) {
-      console.error(err);
+      setError('Search failed. Try again.');
     } finally {
       setSearching(false);
     }
   };
 
-  const addImageToCanvas = (image) => {
-  const newImage = {
-    id: image.id,
-    url: image.urls.regular,
-    small: image.urls.small,
-    alt: image.alt_description || 'image',
-    width: image.width,
-    height: image.height,
+  const addImageToBoard = async (photo) => {
+    if (addedIds.has(photo.id)) return;
+    setError('');
+    try {
+      const res = await addBoardImage(id, toImagePayload(photo));
+      setImages((prev) => [...prev, res.data]);
+    } catch (err) {
+      if (err.response?.status !== 409) setError('Could not add image. Try again.');
+    }
   };
-  setImages((prev) => {
-    const updated = [...prev, newImage];
-    localStorage.setItem(`board_images_${id}`, JSON.stringify(updated));
-    return updated;
-  });
+
+  const removeImage = async (imageId) => {
+    setError('');
+    try {
+      await removeBoardImage(id, imageId);
+      setImages((prev) => prev.filter((img) => img.id !== imageId));
+    } catch (err) {
+      setError('Could not remove image. Try again.');
+    }
   };
-  
 
   if (loading) return <div className={styles.loading}>Loading...</div>;
   if (!board) return null;
@@ -95,8 +119,9 @@ export default function BoardPage() {
         </div>
       </header>
 
+      {error && <p className={styles.error}>{error}</p>}
+
       <div className={styles.workspace}>
-        {/* Canvas */}
         <div className={styles.canvas}>
           {images.length === 0 && (
             <div className={styles.emptyCanvas}>
@@ -106,38 +131,24 @@ export default function BoardPage() {
           )}
           {images.length > 0 && (
             <div className={styles.masonry}>
-              {images.map((img) => (
-                <div
-                  key={img.id}
-                  className={styles.masonryItem}
-                  ref={(el) => {
-                    if (el) {
-                      const aspectRatio = img.height / img.width;
-                      const itemWidth = el.offsetWidth;
-                      const itemHeight = aspectRatio * itemWidth;
-                      el.style.gridRowEnd = `span ${Math.ceil((itemHeight + 12) / 20)}`;
-                    }
-                  }}
-                >
-                  <img src={img.small} alt={img.alt} />
-                  <button
-                    className={styles.removeBtn}
-                    onClick={() => {
-                      setImages((prev) => prev.filter((i) => i.id !== img.id));
-                      setAddedIds((prev) => {
-                        const next = new Set(prev);
-                        next.delete(img.id);
-                        return next;
-                      });
-                    }}
-                  >×</button>
+              {getColumns(images).map((col, ci) => (
+                <div key={ci} className={styles.masonryCol}>
+                  {col.map((img) => (
+                    <div key={img.id} className={styles.masonryItem}>
+                      <img src={img.thumbUrl} alt={img.altText || 'image'} />
+                      <button
+                        className={styles.removeBtn}
+                        onClick={() => removeImage(img.id)}
+                        aria-label="Remove image"
+                      >×</button>
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        {/* Side Panel */}
         <aside className={styles.panel}>
           {activePanel === 'images' && (
             <div className={styles.panelContent}>
@@ -159,15 +170,16 @@ export default function BoardPage() {
               )}
 
               <div className={styles.pinGrid}>
-                {imageResults.map((img) => (
-                  <div key={img.id} className={styles.pinItem}>
-                    <img src={img.urls.small} alt={img.alt_description || 'image'} />
+                {imageResults.map((photo) => (
+                  <div key={photo.id} className={styles.pinItem}>
+                    <img src={photo.urls.small} alt={photo.alt_description || 'image'} />
                     <button
-                      className={`${styles.pinAddBtn} ${addedIds.has(img.id) ? styles.pinAdded : ''}`}
-                      onClick={() => addImageToCanvas(img)}
-                      disabled={addedIds.has(img.id)}
+                      className={`${styles.pinAddBtn} ${addedIds.has(photo.id) ? styles.pinAdded : ''}`}
+                      onClick={() => addImageToBoard(photo)}
+                      disabled={addedIds.has(photo.id)}
+                      aria-label="Add to board"
                     >
-                      {addedIds.has(img.id) ? '✓' : '+'}
+                      {addedIds.has(photo.id) ? '✓' : '+'}
                     </button>
                   </div>
                 ))}
@@ -179,7 +191,7 @@ export default function BoardPage() {
             <div className={styles.panelContent}>
               <h3 className={styles.panelHeading}>Tracks</h3>
               <p className={styles.panelHint}>
-                Spotify integration coming soon. Tracks you add will play while you view this board.
+                Spotify search is coming soon. Tracks you add will play while you view this board.
               </p>
               {tracks.map((track) => (
                 <div key={track.id} className={styles.trackItem}>

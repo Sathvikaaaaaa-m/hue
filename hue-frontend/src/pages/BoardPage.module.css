@@ -110,11 +110,23 @@
   pointer-events: none;
 }
 .masonry {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-auto-rows: 8px;
+  display: flex;
   gap: 12px;
-  align-items: start;
+  align-items: flex-start;
+}
+
+.masonryCol {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.error {
+  color: var(--error);
+  font-size: 0.8125rem;
+  padding: 8px 24px;
 }
 .masonryItem {
   position: relative;

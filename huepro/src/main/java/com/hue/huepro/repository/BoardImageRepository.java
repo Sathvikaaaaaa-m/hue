@@ -8,6 +8,7 @@ import java.util.UUID;
 
 @Repository
 public interface BoardImageRepository extends JpaRepository<BoardImage, UUID> {
-    List<BoardImage> findByBoardId(UUID boardId);
+    List<BoardImage> findByBoardIdOrderByCreatedAtAsc(UUID boardId);
+    boolean existsByBoardIdAndExternalId(UUID boardId, String externalId);
     void deleteByBoardId(UUID boardId);
 }

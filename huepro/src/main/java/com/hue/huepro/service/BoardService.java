@@ -10,16 +10,22 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import com.hue.huepro.repository.BoardImageRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class BoardService {
 
     private final BoardRepository boardRepository;
     private final UserRepository userRepository;
+    private final BoardImageRepository boardImageRepository;
 
-    public BoardService(BoardRepository boardRepository, UserRepository userRepository) {
-        this.boardRepository = boardRepository;
-        this.userRepository = userRepository;
+    public BoardService(BoardRepository boardRepository,
+                    UserRepository userRepository,
+                    BoardImageRepository boardImageRepository) {
+    this.boardRepository = boardRepository;
+    this.userRepository = userRepository;
+    this.boardImageRepository = boardImageRepository;
     }
 
     public BoardResponse createBoard(BoardRequest request, UUID userId) {
@@ -81,15 +87,17 @@ public class BoardService {
         return toResponse(boardRepository.save(board));
     }
 
+    @Transactional
     public void deleteBoard(UUID boardId, UUID userId) {
-        Board board = boardRepository.findById(boardId)
-                .orElseThrow(() -> new IllegalArgumentException("Board not found"));
+    Board board = boardRepository.findById(boardId)
+            .orElseThrow(() -> new IllegalArgumentException("Board not found"));
 
-        if (!board.getUser().getId().equals(userId)) {
-            throw new SecurityException("Access denied");
-        }
+    if (!board.getUser().getId().equals(userId)) {
+        throw new SecurityException("Access denied");
+    }
 
-        boardRepository.delete(board);
+    boardImageRepository.deleteByBoardId(boardId);
+    boardRepository.delete(board);
     }
 
     private BoardResponse toResponse(Board board) {

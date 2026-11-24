@@ -3,6 +3,7 @@ import useAuthStore from '../store/authStore';
 import useBoardStore from '../store/boardStore';
 import { getMyBoards } from '../api/boards';
 import styles from './DashboardPage.module.css';
+import { useNavigate } from 'react-router-dom';
 
 export default function DashboardPage() {
   const { user, logout } = useAuthStore();

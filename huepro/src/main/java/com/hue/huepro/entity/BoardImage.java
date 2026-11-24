@@ -9,7 +9,8 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "board_images")
+@Table(name = "board_images",
+    uniqueConstraints = @UniqueConstraint(columnNames = {"board_id", "external_id"}))
 @Data
 @Builder
 @NoArgsConstructor
@@ -24,8 +25,18 @@ public class BoardImage {
     @JoinColumn(name = "board_id", nullable = false)
     private Board board;
 
-    @Column(name = "image_url", nullable = false)
+    // The provider's own id (e.g. the Unsplash photo id). Prevents pinning the same image twice.
+    @Column(name = "external_id", nullable = false)
+    private String externalId;
+
+    @Column(name = "image_url", nullable = false, length = 1000)
     private String imageUrl;
+
+    @Column(name = "thumb_url", nullable = false, length = 1000)
+    private String thumbUrl;
+
+    @Column(name = "alt_text", length = 500)
+    private String altText;
 
     @Column(name = "cloudinary_id")
     private String cloudinaryId;

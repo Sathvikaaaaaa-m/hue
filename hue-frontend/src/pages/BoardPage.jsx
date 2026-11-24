@@ -17,19 +17,25 @@ export default function BoardPage() {
   const [activePanel, setActivePanel] = useState('images');
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchBoard = async () => {
-      try {
-        const res = await getBoardById(id);
-        setBoard(res.data);
-      } catch (err) {
-        navigate('/dashboard');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchBoard();
+ useEffect(() => {
+  const fetchBoard = async () => {
+    try {
+      const res = await getBoardById(id);
+      setBoard(res.data);
+
+      // Load any images added from Browse page
+      const key = `board_images_${id}`;
+      const saved = JSON.parse(localStorage.getItem(key) || '[]');
+      if (saved.length > 0) setImages(saved);
+    } catch (err) {
+      navigate('/dashboard');
+    } finally {
+      setLoading(false);
+    }
+  };
+  fetchBoard();
   }, [id]);
+   
 
   const handleImageSearch = async (e) => {
     e.preventDefault();
@@ -46,18 +52,21 @@ export default function BoardPage() {
   };
 
   const addImageToCanvas = (image) => {
-    if (addedIds.has(image.id)) return;
-    const newImage = {
-      id: image.id,
-      url: image.urls.regular,
-      small: image.urls.small,
-      alt: image.alt_description || 'image',
-      width: image.width,
-      height: image.height,
-    };
-    setImages((prev) => [...prev, newImage]);
-    setAddedIds((prev) => new Set([...prev, image.id]));
+  const newImage = {
+    id: image.id,
+    url: image.urls.regular,
+    small: image.urls.small,
+    alt: image.alt_description || 'image',
+    width: image.width,
+    height: image.height,
   };
+  setImages((prev) => {
+    const updated = [...prev, newImage];
+    localStorage.setItem(`board_images_${id}`, JSON.stringify(updated));
+    return updated;
+  });
+  };
+  
 
   if (loading) return <div className={styles.loading}>Loading...</div>;
   if (!board) return null;

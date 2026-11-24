@@ -12,6 +12,7 @@ export default function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuthStore();
+  console.log('user from store:', user);
 
   const handleLogout = () => {
     logout();

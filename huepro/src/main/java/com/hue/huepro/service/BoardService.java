@@ -12,6 +12,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import com.hue.huepro.repository.BoardImageRepository;
 import org.springframework.transaction.annotation.Transactional;
+import com.hue.huepro.dto.response.PublicBoardResponse;
+import org.springframework.data.domain.PageRequest;
 
 @Service
 public class BoardService {
@@ -38,7 +40,7 @@ public class BoardService {
                 .description(request.getDescription())
                 .coverImageUrl(request.getCoverImageUrl())
                 .moodLabel(request.getMoodLabel())
-                .isPublic(request.isPublic())
+                .isPublic(Boolean.TRUE.equals(request.getIsPublic()))
                 .build();
 
         Board saved = boardRepository.save(board);
@@ -63,12 +65,38 @@ public class BoardService {
         return toResponse(board);
     }
 
-    public List<BoardResponse> getPublicBoards() {
-        return boardRepository.findByIsPublicTrue()
-                .stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
+    @Transactional(readOnly = true)
+public List<PublicBoardResponse> getPublicBoards(int page, int size) {
+    int safePage = Math.max(page, 0);
+    int safeSize = Math.min(Math.max(size, 1), 50);
+
+    return boardRepository
+            .findByIsPublicTrueOrderByCreatedAtDesc(PageRequest.of(safePage, safeSize))
+            .stream()
+            .map(this::toPublicResponse)
+            .toList();
+}
+
+private PublicBoardResponse toPublicResponse(Board board) {
+    String cover = board.getCoverImageUrl();
+    if (cover == null || cover.isBlank()) {
+        cover = boardImageRepository
+                .findFirstByBoardIdOrderByCreatedAtAsc(board.getId())
+                .map(image -> image.getThumbUrl())
+                .orElse(null);
     }
+
+    return PublicBoardResponse.builder()
+            .id(board.getId())
+            .title(board.getTitle())
+            .description(board.getDescription())
+            .moodLabel(board.getMoodLabel())
+            .coverImageUrl(cover)
+            .imageCount(boardImageRepository.countByBoardId(board.getId()))
+            .username(board.getUser().getUsername())
+            .createdAt(board.getCreatedAt())
+            .build();
+}
 
     public BoardResponse updateBoard(UUID boardId, BoardRequest request, UUID userId) {
         Board board = boardRepository.findById(boardId)
@@ -82,7 +110,7 @@ public class BoardService {
         board.setDescription(request.getDescription());
         board.setCoverImageUrl(request.getCoverImageUrl());
         board.setMoodLabel(request.getMoodLabel());
-        board.setPublic(request.isPublic());
+        board.setPublic(Boolean.TRUE.equals(request.getIsPublic()));
 
         return toResponse(boardRepository.save(board));
     }

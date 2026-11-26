@@ -17,7 +17,7 @@ public class BoardResponse {
     private String description;
     private String coverImageUrl;
     private String moodLabel;
-    private boolean isPublic;
+    private Boolean isPublic;
     private UUID userId;
     private String username;
     private LocalDateTime createdAt;

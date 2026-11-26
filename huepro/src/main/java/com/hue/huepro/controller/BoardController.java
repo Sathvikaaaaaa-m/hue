@@ -2,12 +2,14 @@ package com.hue.huepro.controller;
 
 import com.hue.huepro.dto.request.BoardRequest;
 import com.hue.huepro.dto.response.BoardResponse;
+import com.hue.huepro.dto.response.PublicBoardResponse;
 import com.hue.huepro.service.BoardService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import com.hue.huepro.dto.response.PublicBoardResponse;
 
 import java.util.List;
 import java.util.UUID;
@@ -45,14 +47,11 @@ public class BoardController {
         }
     }
 
-    @GetMapping("/public")
-    public ResponseEntity<?> getPublicBoards() {
-        try {
-            List<BoardResponse> boards = boardService.getPublicBoards();
-            return ResponseEntity.ok(boards);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+   @GetMapping("/public")
+    public ResponseEntity<List<PublicBoardResponse>> getPublicBoards(
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "24") int size) {
+    return ResponseEntity.ok(boardService.getPublicBoards(page, size));
     }
 
     @GetMapping("/{id}")

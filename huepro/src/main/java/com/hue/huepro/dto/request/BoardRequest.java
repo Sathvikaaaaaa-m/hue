@@ -14,7 +14,12 @@ public class BoardRequest {
     @Size(max = 500, message = "Description must be under 500 characters")
     private String description;
 
+    @Size(max = 1000)
     private String coverImageUrl;
+
+    @Size(max = 50)
     private String moodLabel;
-    private boolean isPublic;
+
+    // Boolean (not boolean) so the JSON property is exactly "isPublic"
+    private Boolean isPublic;
 }

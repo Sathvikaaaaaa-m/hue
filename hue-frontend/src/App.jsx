@@ -7,6 +7,7 @@ import NewBoardPage from './pages/NewBoardPage';
 import BoardPage from './pages/BoardPage';
 import AppLayout from './components/layout/AppLayout';
 import BrowsePage from './pages/BrowsePage';
+import ExplorePage from './pages/ExplorePage';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useAuthStore();
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="/board/new" element={<ProtectedLayout><NewBoardPage /></ProtectedLayout>} />
         <Route path="/board/:id" element={<ProtectedLayout><BoardPage /></ProtectedLayout>} />
         <Route path="/browse" element={<ProtectedLayout><BrowsePage /></ProtectedLayout>} />
+        <Route path="/explore" element={<ProtectedLayout><ExplorePage /></ProtectedLayout>} />
       </Routes>
     </BrowserRouter>
   );

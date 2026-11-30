@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import { getBoardById } from '../api/boards';
+
 import {
   getBoardImages,
   addBoardImage,

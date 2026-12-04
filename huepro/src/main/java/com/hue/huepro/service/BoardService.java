@@ -14,6 +14,7 @@ import com.hue.huepro.repository.BoardImageRepository;
 import org.springframework.transaction.annotation.Transactional;
 import com.hue.huepro.dto.response.PublicBoardResponse;
 import org.springframework.data.domain.PageRequest;
+import com.hue.huepro.repository.BoardTrackRepository;
 
 @Service
 public class BoardService {
@@ -21,14 +22,16 @@ public class BoardService {
     private final BoardRepository boardRepository;
     private final UserRepository userRepository;
     private final BoardImageRepository boardImageRepository;
-
+    private final BoardTrackRepository boardTrackRepository;
     public BoardService(BoardRepository boardRepository,
                     UserRepository userRepository,
-                    BoardImageRepository boardImageRepository) {
+                    BoardImageRepository boardImageRepository,
+                    BoardTrackRepository boardTrackRepository) {
     this.boardRepository = boardRepository;
     this.userRepository = userRepository;
     this.boardImageRepository = boardImageRepository;
-    }
+    this.boardTrackRepository = boardTrackRepository;
+}
 
     public BoardResponse createBoard(BoardRequest request, UUID userId) {
         User user = userRepository.findById(userId)
@@ -125,6 +128,7 @@ private PublicBoardResponse toPublicResponse(Board board) {
     }
 
     boardImageRepository.deleteByBoardId(boardId);
+    boardTrackRepository.deleteByBoardId(boardId);
     boardRepository.delete(board);
     }
 

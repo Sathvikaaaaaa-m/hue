@@ -8,6 +8,8 @@ import java.util.UUID;
 
 @Repository
 public interface BoardTrackRepository extends JpaRepository<BoardTrack, UUID> {
-    List<BoardTrack> findByBoardIdOrderByPositionAsc(UUID boardId);
+    List<BoardTrack> findByBoardIdOrderByCreatedAtAsc(UUID boardId);
+    boolean existsByBoardIdAndSpotifyTrackId(UUID boardId, String spotifyTrackId);
+    long countByBoardId(UUID boardId);
     void deleteByBoardId(UUID boardId);
 }

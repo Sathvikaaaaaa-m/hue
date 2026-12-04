@@ -5,11 +5,13 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "board_tracks")
+@Table(name = "board_tracks",
+    uniqueConstraints = @UniqueConstraint(columnNames = {"board_id", "spotify_track_id"}))
 @Data
 @Builder
 @NoArgsConstructor
@@ -22,25 +24,20 @@ public class BoardTrack {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "board_id", nullable = false)
+    @ToString.Exclude
     private Board board;
 
-    @Column(name = "spotify_track_id", nullable = false)
+    @Column(name = "spotify_track_id", nullable = false, length = 22)
     private String spotifyTrackId;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 500)
     private String title;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 500)
     private String artist;
 
-    @Column(name = "album_art_url")
+    @Column(name = "album_art_url", length = 1000)
     private String albumArtUrl;
-
-    @Column(name = "preview_url")
-    private String previewUrl;
-
-    @Column(nullable = false)
-    private Integer position;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

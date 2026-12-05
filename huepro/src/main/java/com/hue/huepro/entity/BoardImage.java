@@ -37,6 +37,9 @@ public class BoardImage {
 
     @Column(name = "alt_text", length = 500)
     private String altText;
+    // Dominant colour reported by Unsplash, used by the mood engine
+    @Column(length = 7)
+    private String color;
 
     @Column(name = "cloudinary_id")
     private String cloudinaryId;

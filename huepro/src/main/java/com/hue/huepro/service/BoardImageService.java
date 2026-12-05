@@ -40,25 +40,26 @@ public class BoardImageService {
 
     @Transactional
     public BoardImageResponse addImage(UUID boardId, BoardImageRequest request, UUID userId) {
-        Board board = findBoard(boardId);
-        requireOwner(board, userId);
+    Board board = findBoard(boardId);
+    requireOwner(board, userId);
 
-        if (boardImageRepository.existsByBoardIdAndExternalId(boardId, request.getExternalId())) {
-            throw new IllegalStateException("Image is already on this board");
-        }
+    if (boardImageRepository.existsByBoardIdAndExternalId(boardId, request.getExternalId())) {
+        throw new IllegalStateException("Image is already on this board");
+    }
 
-        BoardImage image = BoardImage.builder()
-                .board(board)
-                .externalId(request.getExternalId())
-                .imageUrl(request.getImageUrl())
-                .thumbUrl(request.getThumbUrl())
-                .altText(request.getAltText())
-                .source(request.getSource())
-                .width(request.getWidth())
-                .height(request.getHeight())
-                .build();
+    BoardImage image = BoardImage.builder()
+            .board(board)
+            .externalId(request.getExternalId())
+            .imageUrl(request.getImageUrl())
+            .thumbUrl(request.getThumbUrl())
+            .altText(request.getAltText())
+            .color(request.getColor())
+            .source(request.getSource())
+            .width(request.getWidth())
+            .height(request.getHeight())
+            .build();
 
-        return toResponse(boardImageRepository.save(image));
+    return toResponse(boardImageRepository.save(image));
     }
 
     @Transactional

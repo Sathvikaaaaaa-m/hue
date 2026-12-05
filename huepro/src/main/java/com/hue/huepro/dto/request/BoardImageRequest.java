@@ -36,4 +36,7 @@ public class BoardImageRequest {
 
     @Positive
     private Float height;
+
+    @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Colour must be a hex value like #A1B2C3")
+    private String color;
 }

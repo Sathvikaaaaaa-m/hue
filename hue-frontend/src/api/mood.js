@@ -1,11 +1,7 @@
 import api from './axios';
 
-export const getMoodLabel = (energy, valence, acousticness) =>
-  api.get(`/mood/label?energy=${energy}&valence=${valence}&acousticness=${acousticness}`);
+export const getMoods = () => api.get('/moods');
 
-export const coloursToTracks = (boardId, dominantColours, spotifyAccessToken) =>
-  api.post(`/mood/colours-to-tracks?boardId=${boardId}`, {
-    dominantColours,
-    spotifyAccessToken,
-  });
-  
+export const getBoardMood = (boardId) => api.get(`/boards/${boardId}/mood`);
+
+export const applyBoardMood = (boardId, mood) => api.put(`/boards/${boardId}/mood`, { mood });

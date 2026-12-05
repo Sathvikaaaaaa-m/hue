@@ -15,5 +15,6 @@ export const toImagePayload = (photo) => ({
   altText: photo.alt_description ? photo.alt_description.slice(0, 500) : null,
   source: 'UNSPLASH',
   width: photo.width,
-  height: photo.height,
+    height: photo.height,
+  color: photo.color || null,
 });

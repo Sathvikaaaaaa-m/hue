@@ -23,47 +23,27 @@ public class BoardTrackController {
     }
 
     @GetMapping
-    public ResponseEntity<?> getTracks(@PathVariable UUID boardId, Authentication authentication) {
-        try {
-            UUID userId = (UUID) authentication.getPrincipal();
-            List<BoardTrackResponse> tracks = boardTrackService.getTracks(boardId, userId);
-            return ResponseEntity.ok(tracks);
-        } catch (SecurityException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+    public List<BoardTrackResponse> getTracks(@PathVariable UUID boardId, Authentication authentication) {
+        return boardTrackService.getTracks(boardId, userId(authentication));
     }
 
     @PostMapping
-    public ResponseEntity<?> addTrack(@PathVariable UUID boardId,
-                                      @Valid @RequestBody BoardTrackRequest request,
-                                      Authentication authentication) {
-        try {
-            UUID userId = (UUID) authentication.getPrincipal();
-            BoardTrackResponse track = boardTrackService.addTrack(boardId, request, userId);
-            return ResponseEntity.status(HttpStatus.CREATED).body(track);
-        } catch (SecurityException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
-        } catch (IllegalStateException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+    public ResponseEntity<BoardTrackResponse> addTrack(@PathVariable UUID boardId,
+                                                       @Valid @RequestBody BoardTrackRequest request,
+                                                       Authentication authentication) {
+        BoardTrackResponse track = boardTrackService.addTrack(boardId, request, userId(authentication));
+        return ResponseEntity.status(HttpStatus.CREATED).body(track);
     }
 
     @DeleteMapping("/{trackId}")
-    public ResponseEntity<?> removeTrack(@PathVariable UUID boardId,
-                                         @PathVariable UUID trackId,
-                                         Authentication authentication) {
-        try {
-            UUID userId = (UUID) authentication.getPrincipal();
-            boardTrackService.removeTrack(boardId, trackId, userId);
-            return ResponseEntity.noContent().build();
-        } catch (SecurityException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+    public ResponseEntity<Void> removeTrack(@PathVariable UUID boardId,
+                                            @PathVariable UUID trackId,
+                                            Authentication authentication) {
+        boardTrackService.removeTrack(boardId, trackId, userId(authentication));
+        return ResponseEntity.noContent().build();
+    }
+
+    private UUID userId(Authentication authentication) {
+        return (UUID) authentication.getPrincipal();
     }
 }

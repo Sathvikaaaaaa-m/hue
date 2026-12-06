@@ -23,47 +23,27 @@ public class BoardImageController {
     }
 
     @GetMapping
-    public ResponseEntity<?> getImages(@PathVariable UUID boardId, Authentication authentication) {
-        try {
-            UUID userId = (UUID) authentication.getPrincipal();
-            List<BoardImageResponse> images = boardImageService.getImages(boardId, userId);
-            return ResponseEntity.ok(images);
-        } catch (SecurityException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+    public List<BoardImageResponse> getImages(@PathVariable UUID boardId, Authentication authentication) {
+        return boardImageService.getImages(boardId, userId(authentication));
     }
 
     @PostMapping
-    public ResponseEntity<?> addImage(@PathVariable UUID boardId,
-                                      @Valid @RequestBody BoardImageRequest request,
-                                      Authentication authentication) {
-        try {
-            UUID userId = (UUID) authentication.getPrincipal();
-            BoardImageResponse image = boardImageService.addImage(boardId, request, userId);
-            return ResponseEntity.status(HttpStatus.CREATED).body(image);
-        } catch (SecurityException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
-        } catch (IllegalStateException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+    public ResponseEntity<BoardImageResponse> addImage(@PathVariable UUID boardId,
+                                                       @Valid @RequestBody BoardImageRequest request,
+                                                       Authentication authentication) {
+        BoardImageResponse image = boardImageService.addImage(boardId, request, userId(authentication));
+        return ResponseEntity.status(HttpStatus.CREATED).body(image);
     }
 
     @DeleteMapping("/{imageId}")
-    public ResponseEntity<?> removeImage(@PathVariable UUID boardId,
-                                         @PathVariable UUID imageId,
-                                         Authentication authentication) {
-        try {
-            UUID userId = (UUID) authentication.getPrincipal();
-            boardImageService.removeImage(boardId, imageId, userId);
-            return ResponseEntity.noContent().build();
-        } catch (SecurityException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+    public ResponseEntity<Void> removeImage(@PathVariable UUID boardId,
+                                            @PathVariable UUID imageId,
+                                            Authentication authentication) {
+        boardImageService.removeImage(boardId, imageId, userId(authentication));
+        return ResponseEntity.noContent().build();
+    }
+
+    private UUID userId(Authentication authentication) {
+        return (UUID) authentication.getPrincipal();
     }
 }

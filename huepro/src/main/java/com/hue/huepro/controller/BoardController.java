@@ -9,7 +9,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import com.hue.huepro.dto.response.PublicBoardResponse;
 
 import java.util.List;
 import java.util.UUID;
@@ -25,75 +24,43 @@ public class BoardController {
     }
 
     @PostMapping
-    public ResponseEntity<?> createBoard(@Valid @RequestBody BoardRequest request,
-                                          Authentication authentication) {
-        try {
-            UUID userId = (UUID) authentication.getPrincipal();
-            BoardResponse response = boardService.createBoard(request, userId);
-            return ResponseEntity.status(HttpStatus.CREATED).body(response);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    public ResponseEntity<BoardResponse> createBoard(@Valid @RequestBody BoardRequest request,
+                                                     Authentication authentication) {
+        BoardResponse response = boardService.createBoard(request, userId(authentication));
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/my")
-    public ResponseEntity<?> getMyBoards(Authentication authentication) {
-        try {
-            UUID userId = (UUID) authentication.getPrincipal();
-            List<BoardResponse> boards = boardService.getUserBoards(userId);
-            return ResponseEntity.ok(boards);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    public List<BoardResponse> getMyBoards(Authentication authentication) {
+        return boardService.getUserBoards(userId(authentication));
     }
 
-   @GetMapping("/public")
-    public ResponseEntity<List<PublicBoardResponse>> getPublicBoards(
-        @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "24") int size) {
-    return ResponseEntity.ok(boardService.getPublicBoards(page, size));
+    @GetMapping("/public")
+    public List<PublicBoardResponse> getPublicBoards(@RequestParam(defaultValue = "0") int page,
+                                                     @RequestParam(defaultValue = "24") int size) {
+        return boardService.getPublicBoards(page, size);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getBoardById(@PathVariable UUID id,
-                                           Authentication authentication) {
-        try {
-            UUID userId = (UUID) authentication.getPrincipal();
-            BoardResponse response = boardService.getBoardById(id, userId);
-            return ResponseEntity.ok(response);
-        } catch (SecurityException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+    public BoardResponse getBoardById(@PathVariable UUID id, Authentication authentication) {
+        return boardService.getBoardById(id, userId(authentication));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateBoard(@PathVariable UUID id,
-                                          @Valid @RequestBody BoardRequest request,
-                                          Authentication authentication) {
-        try {
-            UUID userId = (UUID) authentication.getPrincipal();
-            BoardResponse response = boardService.updateBoard(id, request, userId);
-            return ResponseEntity.ok(response);
-        } catch (SecurityException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    public BoardResponse updateBoard(@PathVariable UUID id,
+                                     @Valid @RequestBody BoardRequest request,
+                                     Authentication authentication) {
+        return boardService.updateBoard(id, request, userId(authentication));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteBoard(@PathVariable UUID id,
-                                          Authentication authentication) {
-        try {
-            UUID userId = (UUID) authentication.getPrincipal();
-            boardService.deleteBoard(id, userId);
-            return ResponseEntity.noContent().build();
-        } catch (SecurityException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    public ResponseEntity<Void> deleteBoard(@PathVariable UUID id, Authentication authentication) {
+        boardService.deleteBoard(id, userId(authentication));
+        return ResponseEntity.noContent().build();
+    }
+
+    // The id comes from the verified token, never from the request
+    private UUID userId(Authentication authentication) {
+        return (UUID) authentication.getPrincipal();
     }
 }

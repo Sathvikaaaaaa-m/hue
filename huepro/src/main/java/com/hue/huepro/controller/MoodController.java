@@ -6,7 +6,6 @@ import com.hue.huepro.dto.response.MoodSuggestionResponse;
 import com.hue.huepro.mood.Mood;
 import com.hue.huepro.service.MoodService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -25,21 +24,13 @@ public class MoodController {
     }
 
     @GetMapping("/api/moods")
-    public ResponseEntity<List<MoodResponse>> listMoods() {
-        return ResponseEntity.ok(moodService.listMoods());
+    public List<MoodResponse> listMoods() {
+        return moodService.listMoods();
     }
 
     @GetMapping("/api/boards/{boardId}/mood")
-    public ResponseEntity<?> suggest(@PathVariable UUID boardId, Authentication authentication) {
-        try {
-            UUID userId = (UUID) authentication.getPrincipal();
-            MoodSuggestionResponse suggestion = moodService.suggestForBoard(boardId, userId);
-            return ResponseEntity.ok(suggestion);
-        } catch (SecurityException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+    public MoodSuggestionResponse suggest(@PathVariable UUID boardId, Authentication authentication) {
+        return moodService.suggestForBoard(boardId, (UUID) authentication.getPrincipal());
     }
 
     @PutMapping("/api/boards/{boardId}/mood")
@@ -50,14 +41,7 @@ public class MoodController {
         if (mood.isEmpty()) {
             return ResponseEntity.badRequest().body("Unknown mood");
         }
-
-        try {
-            UUID userId = (UUID) authentication.getPrincipal();
-            return ResponseEntity.ok(moodService.applyMood(boardId, mood.get(), userId));
-        } catch (SecurityException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-        }
+        return ResponseEntity.ok(
+                moodService.applyMood(boardId, mood.get(), (UUID) authentication.getPrincipal()));
     }
 }

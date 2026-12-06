@@ -4,6 +4,8 @@ import com.hue.huepro.dto.request.BoardImageRequest;
 import com.hue.huepro.dto.response.BoardImageResponse;
 import com.hue.huepro.entity.Board;
 import com.hue.huepro.entity.BoardImage;
+import com.hue.huepro.exception.ConflictException;
+import com.hue.huepro.exception.ResourceNotFoundException;
 import com.hue.huepro.repository.BoardImageRepository;
 import com.hue.huepro.repository.BoardRepository;
 import org.springframework.stereotype.Service;
@@ -40,26 +42,26 @@ public class BoardImageService {
 
     @Transactional
     public BoardImageResponse addImage(UUID boardId, BoardImageRequest request, UUID userId) {
-    Board board = findBoard(boardId);
-    requireOwner(board, userId);
+        Board board = findBoard(boardId);
+        requireOwner(board, userId);
 
-    if (boardImageRepository.existsByBoardIdAndExternalId(boardId, request.getExternalId())) {
-        throw new IllegalStateException("Image is already on this board");
-    }
+        if (boardImageRepository.existsByBoardIdAndExternalId(boardId, request.getExternalId())) {
+            throw new ConflictException("Image is already on this board");
+        }
 
-    BoardImage image = BoardImage.builder()
-            .board(board)
-            .externalId(request.getExternalId())
-            .imageUrl(request.getImageUrl())
-            .thumbUrl(request.getThumbUrl())
-            .altText(request.getAltText())
-            .color(request.getColor())
-            .source(request.getSource())
-            .width(request.getWidth())
-            .height(request.getHeight())
-            .build();
+        BoardImage image = BoardImage.builder()
+                .board(board)
+                .externalId(request.getExternalId())
+                .imageUrl(request.getImageUrl())
+                .thumbUrl(request.getThumbUrl())
+                .altText(request.getAltText())
+                .color(request.getColor())
+                .source(request.getSource())
+                .width(request.getWidth())
+                .height(request.getHeight())
+                .build();
 
-    return toResponse(boardImageRepository.save(image));
+        return toResponse(boardImageRepository.save(image));
     }
 
     @Transactional
@@ -68,11 +70,11 @@ public class BoardImageService {
         requireOwner(board, userId);
 
         BoardImage image = boardImageRepository.findById(imageId)
-                .orElseThrow(() -> new IllegalArgumentException("Image not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Image not found"));
 
-        // Make sure the image really belongs to this board, not just any board the user owns
+        // The image must belong to this board, not just any board the user owns
         if (!image.getBoard().getId().equals(boardId)) {
-            throw new IllegalArgumentException("Image not found");
+            throw new ResourceNotFoundException("Image not found");
         }
 
         boardImageRepository.delete(image);
@@ -80,7 +82,7 @@ public class BoardImageService {
 
     private Board findBoard(UUID boardId) {
         return boardRepository.findById(boardId)
-                .orElseThrow(() -> new IllegalArgumentException("Board not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Board not found"));
     }
 
     private void requireOwner(Board board, UUID userId) {

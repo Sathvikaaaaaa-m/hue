@@ -4,6 +4,7 @@ import com.hue.huepro.dto.response.MoodResponse;
 import com.hue.huepro.dto.response.MoodSuggestionResponse;
 import com.hue.huepro.entity.Board;
 import com.hue.huepro.entity.BoardImage;
+import com.hue.huepro.exception.ResourceNotFoundException;
 import com.hue.huepro.mood.Mood;
 import com.hue.huepro.repository.BoardImageRepository;
 import com.hue.huepro.repository.BoardRepository;
@@ -148,7 +149,7 @@ public class MoodService {
 
     private Board findBoard(UUID boardId) {
         return boardRepository.findById(boardId)
-                .orElseThrow(() -> new IllegalArgumentException("Board not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Board not found"));
     }
 
     private MoodResponse toResponse(Mood mood) {

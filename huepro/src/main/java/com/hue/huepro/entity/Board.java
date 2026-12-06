@@ -9,7 +9,10 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "boards")
+@Table(name = "boards", indexes = {
+    @Index(name = "idx_boards_user_id", columnList = "user_id"),
+    @Index(name = "idx_boards_public_created", columnList = "is_public, created_at")
+})
 @Data
 @Builder
 @NoArgsConstructor

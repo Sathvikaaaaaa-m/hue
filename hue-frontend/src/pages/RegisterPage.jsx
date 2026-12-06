@@ -25,7 +25,9 @@ export default function RegisterPage() {
       );
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data || 'Registration failed');
+      setError(
+        typeof err.response?.data === 'string' ? err.response.data : 'Registration failed'
+      );
     } finally {
       setLoading(false);
     }

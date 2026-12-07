@@ -1,6 +1,7 @@
 package com.hue.huepro.repository;
 
 import com.hue.huepro.entity.BoardImage;
+import com.hue.huepro.entity.BoardImage.ImageSource;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,6 +19,8 @@ public interface BoardImageRepository extends JpaRepository<BoardImage, UUID> {
     boolean existsByBoardIdAndExternalId(UUID boardId, String externalId);
 
     void deleteByBoardId(UUID boardId);
+
+    void deleteByExternalIdAndSource(String externalId, ImageSource source);
 
     @Query("select i.board.id as boardId, count(i) as total from BoardImage i "
             + "where i.board.id in :boardIds group by i.board.id")

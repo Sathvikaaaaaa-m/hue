@@ -6,4 +6,4 @@ hue-frontend/node_modules/
 hue-frontend/dist/
 
 # SECRETS — never commit
-huepro/src/main/resources/application.properties
+huepro/src/main/resources/application-local.properties

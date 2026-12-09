@@ -7,6 +7,7 @@ import com.hue.huepro.entity.BoardImage.ImageSource;
 import com.hue.huepro.entity.Post;
 import com.hue.huepro.entity.User;
 import com.hue.huepro.exception.BadRequestException;
+import com.hue.huepro.exception.FeatureDisabledException;
 import com.hue.huepro.exception.RateLimitException;
 import com.hue.huepro.exception.ResourceNotFoundException;
 import com.hue.huepro.repository.BoardImageRepository;
@@ -14,6 +15,7 @@ import com.hue.huepro.repository.PostRepository;
 import com.hue.huepro.repository.UserRepository;
 import com.hue.huepro.storage.ImageProcessor;
 import com.hue.huepro.storage.ImageStorage;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,19 +39,22 @@ public class PostService {
     private final BoardImageService boardImageService;
     private final ImageProcessor imageProcessor;
     private final ImageStorage imageStorage;
+    private final boolean uploadsEnabled;
 
     public PostService(PostRepository postRepository,
                        UserRepository userRepository,
                        BoardImageRepository boardImageRepository,
                        BoardImageService boardImageService,
                        ImageProcessor imageProcessor,
-                       ImageStorage imageStorage) {
+                       ImageStorage imageStorage,
+                       @Value("${app.uploads.enabled}") boolean uploadsEnabled) {
         this.postRepository = postRepository;
         this.userRepository = userRepository;
         this.boardImageRepository = boardImageRepository;
         this.boardImageService = boardImageService;
         this.imageProcessor = imageProcessor;
         this.imageStorage = imageStorage;
+        this.uploadsEnabled = uploadsEnabled;
     }
 
     @Transactional(readOnly = true)
@@ -65,6 +70,11 @@ public class PostService {
 
     @Transactional
     public PostResponse create(UUID userId, MultipartFile file, String rawCaption) {
+        if (!uploadsEnabled) {
+            throw new FeatureDisabledException(
+                    "Uploads are turned off on this demo. You can still save images from Unsplash and from other posts.");
+        }
+
         if (file == null || file.isEmpty()) {
             throw new BadRequestException("Choose an image to upload.");
         }

@@ -3,24 +3,44 @@ package com.hue.huepro.controller;
 import com.hue.huepro.dto.request.LoginRequest;
 import com.hue.huepro.dto.request.RegisterRequest;
 import com.hue.huepro.dto.response.AuthResponse;
+import com.hue.huepro.exception.RateLimitException;
+import com.hue.huepro.security.AttemptLimiter;
 import com.hue.huepro.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Duration;
+import java.util.Locale;
+
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    private final AuthService authService;
+    private static final int MAX_LOGIN_FAILURES = 5;
+    private static final Duration LOGIN_WINDOW = Duration.ofMinutes(15);
+    private static final int MAX_REGISTRATIONS = 10;
+    private static final Duration REGISTER_WINDOW = Duration.ofHours(1);
 
-    public AuthController(AuthService authService) {
+    private final AuthService authService;
+    private final AttemptLimiter limiter;
+
+    public AuthController(AuthService authService, AttemptLimiter limiter) {
         this.authService = authService;
+        this.limiter = limiter;
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request,
+                                      HttpServletRequest http) {
+        String key = "register:" + http.getRemoteAddr();
+        if (limiter.isBlocked(key, MAX_REGISTRATIONS)) {
+            throw new RateLimitException("Too many sign-ups from this network. Try again later.");
+        }
+        limiter.record(key, REGISTER_WINDOW);
+
         try {
             AuthResponse response = authService.register(request);
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -31,10 +51,18 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+        // Keyed by email: unknown and known accounts are counted the same, so this leaks nothing
+        String key = "login:" + request.getEmail().trim().toLowerCase(Locale.ROOT);
+        if (limiter.isBlocked(key, MAX_LOGIN_FAILURES)) {
+            throw new RateLimitException("Too many failed attempts. Try again in a few minutes.");
+        }
+
         try {
             AuthResponse response = authService.login(request);
+            limiter.reset(key);
             return ResponseEntity.ok(response);
         } catch (IllegalArgumentException e) {
+            limiter.record(key, LOGIN_WINDOW);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
         }
     }

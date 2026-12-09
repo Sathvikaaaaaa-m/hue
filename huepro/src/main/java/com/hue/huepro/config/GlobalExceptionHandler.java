@@ -2,6 +2,7 @@ package com.hue.huepro.config;
 
 import com.hue.huepro.exception.BadRequestException;
 import com.hue.huepro.exception.ConflictException;
+import com.hue.huepro.exception.FeatureDisabledException;
 import com.hue.huepro.exception.RateLimitException;
 import com.hue.huepro.exception.ResourceNotFoundException;
 import org.slf4j.Logger;
@@ -42,6 +43,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(RateLimitException.class)
     public ResponseEntity<String> handleRateLimit(RateLimitException e) {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(e.getMessage());
+    }
+
+    @ExceptionHandler(FeatureDisabledException.class)
+    public ResponseEntity<String> handleFeatureDisabled(FeatureDisabledException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
     }
 
     @ExceptionHandler(SecurityException.class)

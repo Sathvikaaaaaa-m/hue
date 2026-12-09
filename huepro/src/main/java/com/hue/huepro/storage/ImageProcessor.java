@@ -46,7 +46,8 @@ public class ImageProcessor {
         String extension = info.format().equals("png") ? "png" : "jpg";
 
         try {
-            Thumbnails.Builder<InputStream> builder = Thumbnails.of(new ByteArrayInputStream(source));
+            Thumbnails.Builder<? extends InputStream> builder =
+                    Thumbnails.of(new ByteArrayInputStream(source));
             if (Math.max(info.width(), info.height()) > MAX_OUTPUT_SIDE) {
                 builder.size(MAX_OUTPUT_SIDE, MAX_OUTPUT_SIDE);
             } else {

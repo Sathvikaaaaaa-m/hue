@@ -68,4 +68,15 @@ class ImageProcessorTest {
     void rejectsImagesWithAnExcessiveSide() throws IOException {
         assertThrows(BadRequestException.class, () -> processor.process(image(9000, 1, 0x000000, "png")));
     }
+    @Test
+    void rejectsImagesExceedingTotalPixelLimit() throws IOException {
+    byte[] oversized = image(
+            4100, 4000, 0x000000, "png"
+    );
+
+    assertThrows(
+            BadRequestException.class,
+            () -> processor.process(oversized)
+    );
+    }
 }

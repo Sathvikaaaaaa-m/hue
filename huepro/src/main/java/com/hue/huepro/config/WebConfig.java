@@ -30,6 +30,6 @@ public class WebConfig implements WebMvcConfigurer {
 
         registry.addResourceHandler("/uploads/**")
                 .addResourceLocations(root.toUri().toString())
-                .setCacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePublic().immutable());
+                .setCacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic());
     }
 }

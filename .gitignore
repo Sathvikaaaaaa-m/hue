@@ -2,8 +2,26 @@
 huepro/target/
 
 # Frontend dependencies and build
-hue-frontend/node_modules/
+**/node_modules/
 hue-frontend/dist/
 
-# SECRETS — never commit
-huepro/src/main/resources/application-local.properties
+# Secrets and local configuration
+**/application-local.properties
+**/.env
+**/.env.*
+!**/.env.example
+
+# Uploaded images
+**/uploads/
+
+# IDE files
+**/.idea/
+**/.vscode/
+*.iml
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db

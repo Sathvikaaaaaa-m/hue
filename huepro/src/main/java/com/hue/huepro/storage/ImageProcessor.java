@@ -24,7 +24,7 @@ public class ImageProcessor {
 
     private static final int MAX_OUTPUT_SIDE = 1600;
     private static final int MAX_SOURCE_SIDE = 8000;
-    private static final long MAX_SOURCE_PIXELS = 40_000_000L;
+    private static final long MAX_SOURCE_PIXELS = 16_000_000L;
 
     static {
         ImageIO.setUseCache(false); // keep decoding in memory, no temp files
@@ -40,7 +40,8 @@ public class ImageProcessor {
         // Checked before decoding any pixels, so a huge image cannot exhaust memory
         if (info.width() > MAX_SOURCE_SIDE || info.height() > MAX_SOURCE_SIDE
                 || (long) info.width() * info.height() > MAX_SOURCE_PIXELS) {
-            throw new BadRequestException("That image is too large. The maximum is 8000 pixels per side.");
+            throw new BadRequestException("That image is too large. Maximum 16 megapixels "
+        + "and 8000 pixels per side.");
         }
 
         String extension = info.format().equals("png") ? "png" : "jpg";

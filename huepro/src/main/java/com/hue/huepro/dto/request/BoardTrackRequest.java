@@ -22,6 +22,9 @@ public class BoardTrackRequest {
     private String artist;
 
     @Size(max = 1000)
-    @Pattern(regexp = "^https://.+", message = "Album art URL must use https")
+    @Pattern(
+    regexp = "^https://i\\.scdn\\.co/[^\\s]+$",
+    message = "Album art must come from Spotify"
+)
     private String albumArtUrl;
 }

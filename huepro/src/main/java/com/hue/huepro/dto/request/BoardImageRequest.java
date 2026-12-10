@@ -17,12 +17,18 @@ public class BoardImageRequest {
 
     @NotBlank
     @Size(max = 1000)
-    @Pattern(regexp = "^https://.+", message = "Image URL must use https")
+    @Pattern(
+    regexp = "^https://images\\.unsplash\\.com/[^\\s]+$",
+    message = "Image URL must come from Unsplash"
+)
     private String imageUrl;
 
     @NotBlank
     @Size(max = 1000)
-    @Pattern(regexp = "^https://.+", message = "Thumbnail URL must use https")
+    @Pattern(
+    regexp = "^https://images\\.unsplash\\.com/[^\\s]+$",
+    message = "Image URL must come from Unsplash"
+)
     private String thumbUrl;
 
     @Size(max = 500)

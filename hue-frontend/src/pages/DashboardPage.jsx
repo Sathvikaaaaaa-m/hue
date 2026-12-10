@@ -55,6 +55,7 @@ export default function DashboardPage() {
               )}
               <div className={styles.cardInfo}>
                 <p className={styles.cardTitle}>{board.title}</p>
+                <p className={styles.visibility}>{board.isPublic ? 'Public' : 'Private'}</p>
                 {board.moodLabel && (
                   <span className={styles.moodTag}>{board.moodLabel}</span>
                 )}

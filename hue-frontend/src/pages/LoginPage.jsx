@@ -16,15 +16,34 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
     setLoading(true);
+
     try {
       const res = await login({ email, password });
+
       storeLogin(
-        { username: res.data.username, email: res.data.email, avatarUrl: res.data.avatarUrl },
+        {
+          username: res.data.username,
+          email: res.data.email,
+          avatarUrl: res.data.avatarUrl,
+        },
         res.data.token
       );
+
       navigate('/dashboard');
     } catch (err) {
-      setError('Invalid email or password');
+      const status = err.response?.status;
+
+      if (status === 429) {
+        setError('Too many login attempts. Please try again later.');
+      } else if (status === 401) {
+        setError('Invalid email or password');
+      } else if (status === 400) {
+        setError('Please enter a valid email and password.');
+      } else if (!err.response) {
+        setError('Unable to connect to the server. Please try again.');
+      } else {
+        setError('Something went wrong. Please try again later.');
+      }
     } finally {
       setLoading(false);
     }
@@ -47,6 +66,7 @@ export default function LoginPage() {
               required
             />
           </div>
+
           <div className={styles.field}>
             <label>Password</label>
             <input
@@ -57,8 +77,18 @@ export default function LoginPage() {
               required
             />
           </div>
-          {error && <p className={styles.error}>{error}</p>}
-          <button type="submit" className={styles.btn} disabled={loading}>
+
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className={styles.btn}
+            disabled={loading}
+          >
             {loading ? 'Signing in...' : 'Sign in'}
           </button>
         </form>

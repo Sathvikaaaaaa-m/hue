@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
-import { getBoardById } from '../api/boards';
+import { getBoardById, updateBoard } from '../api/boards';
 import {
   getBoardImages,
   addBoardImage,
@@ -53,6 +53,7 @@ export default function BoardPage() {
   const [activePanel, setActivePanel] = useState('images');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [updatingVisibility, setUpdatingVisibility] = useState(false);
 
   const addedImageIds = new Set(images.map((img) => img.externalId));
   const addedTrackIds = new Set(tracks.map((t) => t.spotifyTrackId));
@@ -207,6 +208,28 @@ export default function BoardPage() {
     }
   };
 
+  const toggleVisibility = async () => {
+    if (!board || user?.username !== board.username || updatingVisibility) return;
+    const nextPublic = !board.isPublic;
+    if (nextPublic && !window.confirm('Make this board public in Explore?')) return;
+    setUpdatingVisibility(true);
+    setError('');
+    try {
+      const { data } = await updateBoard(id, {
+        title: board.title,
+        description: board.description,
+        coverImageUrl: board.coverImageUrl,
+        moodLabel: board.moodLabel,
+        isPublic: nextPublic,
+      });
+      setBoard(prev => ({ ...prev, isPublic: data.isPublic }));
+    } catch (err) {
+      setError('Could not change board visibility. Try again.');
+    } finally {
+      setUpdatingVisibility(false);
+    }
+  };
+
   if (loading) return <div className={styles.loading}>Loading...</div>;
   if (!board) return null;
 
@@ -220,10 +243,15 @@ export default function BoardPage() {
         <div className={styles.boardMeta}>
           <h1 className={styles.boardTitle}>{board.title}</h1>
           {board.moodLabel && <span className={styles.moodTag}>{board.moodLabel}</span>}
+          {isOwner && <span className={styles.byline}>{board.isPublic ? 'Public board' : 'Private board'}</span>}
           {!isOwner && <span className={styles.byline}>by {board.username}</span>}
         </div>
         {isOwner && (
           <div className={styles.headerActions}>
+            <button type="button" className={styles.panelToggle}
+              disabled={updatingVisibility} onClick={toggleVisibility}>
+              {updatingVisibility ? 'Saving...' : board.isPublic ? 'Make private' : 'Make public'}
+            </button>
             <button
               className={`${styles.panelToggle} ${activePanel === 'images' ? styles.active : ''}`}
               onClick={() => setActivePanel('images')}
@@ -352,6 +380,7 @@ export default function BoardPage() {
                       <button
                         type="button"
                         className={styles.linkBtn}
+                        disabled={updatingVisibility}
                         onClick={() => applyMood(activeMood)}
                       >
                         Set “{activeMood.label}” as this board’s mood
@@ -445,6 +474,7 @@ export default function BoardPage() {
                       <button
                         type="button"
                         className={styles.linkBtn}
+                        disabled={updatingVisibility}
                         onClick={() => applyMood(suggestion.mood)}
                       >
                         Set as this board’s mood

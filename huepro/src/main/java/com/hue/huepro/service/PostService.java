@@ -20,6 +20,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -122,21 +124,36 @@ public class PostService {
         }
     }
 
+    
     @Transactional
     public void delete(UUID postId, UUID userId) {
-        Post post = findPost(postId);
+    Post post = findPost(postId);
 
-        if (!post.getAuthor().getId().equals(userId)) {
-            throw new SecurityException("Access denied");
-        }
+    if (!post.getAuthor().getId().equals(userId)) {
+        throw new SecurityException("Access denied");
+    }
 
-        // Copies saved onto boards would point at a file that is about to disappear
-        boardImageRepository.deleteByExternalIdAndSource(BOARD_IMAGE_PREFIX + postId, ImageSource.UPLOAD);
-        postRepository.delete(post);
-        imageStorage.delete(post.getImageKey());
+    String imageKey = post.getImageKey();
+
+    boardImageRepository.deleteByExternalIdAndSource(
+            BOARD_IMAGE_PREFIX + postId,
+            ImageSource.UPLOAD
+    );
+
+    postRepository.delete(post);
+
+    TransactionSynchronizationManager.registerSynchronization(
+            new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    imageStorage.delete(imageKey);
+                }
+            }
+    );
     }
 
     // Builds the board image from the stored post, so the client never supplies the URL
+    @Transactional
     public BoardImageResponse saveToBoard(UUID postId, UUID boardId, UUID userId) {
         Post post = findPost(postId);
 

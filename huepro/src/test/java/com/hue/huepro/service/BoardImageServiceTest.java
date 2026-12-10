@@ -14,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import com.hue.huepro.exception.ConflictException;
 
 import java.util.List;
 import java.util.Optional;
@@ -123,5 +124,21 @@ class BoardImageServiceTest {
         when(boardImageRepository.findByBoardIdOrderByCreatedAtAsc(boardId)).thenReturn(List.of());
 
         assertTrue(service.getImages(boardId, strangerId).isEmpty());
+    }
+    @Test
+    void cannotExceedBoardImageLimit() {
+    when(boardRepository.findById(boardId))
+            .thenReturn(Optional.of(board));
+
+    when(boardImageRepository.countByBoardId(boardId))
+            .thenReturn(100L);
+
+    assertThrows(ConflictException.class,
+            () -> service.addImage(
+                    boardId, request("new-image"), ownerId
+            ));
+
+    verify(boardImageRepository, never())
+            .save(any(BoardImage.class));
     }
 }

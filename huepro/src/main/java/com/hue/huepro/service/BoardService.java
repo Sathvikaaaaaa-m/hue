@@ -116,17 +116,23 @@ public class BoardService {
         return toResponse(boardRepository.save(board));
     }
 
+    
     @Transactional
     public void deleteBoard(UUID boardId, UUID userId) {
-        Board board = findBoard(boardId);
+    Board board = findBoard(boardId);
 
-        if (!board.getUser().getId().equals(userId)) {
-            throw new SecurityException("Access denied");
-        }
+    if (!board.getUser().getId().equals(userId)) {
+        throw new SecurityException("Access denied");
+    }
 
-        boardImageRepository.deleteByBoardId(boardId);
-        boardTrackRepository.deleteByBoardId(boardId);
-        boardRepository.delete(board);
+    boardRepository.deleteMoodTags(boardId);
+    boardRepository.deleteMoodProfile(boardId);
+    boardRepository.deleteLikes(boardId);
+
+    boardImageRepository.deleteByBoardId(boardId);
+    boardTrackRepository.deleteByBoardId(boardId);
+
+    boardRepository.delete(board);
     }
 
     private Board findBoard(UUID boardId) {

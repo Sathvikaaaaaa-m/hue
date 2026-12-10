@@ -8,6 +8,7 @@ import com.hue.huepro.repository.UserRepository;
 import com.hue.huepro.security.JwtUtil;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import java.nio.charset.StandardCharsets;
 
 @Service
 public class AuthService {
@@ -23,6 +24,11 @@ public class AuthService {
     }
 
     public AuthResponse register(RegisterRequest request) {
+        if (request.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException(
+            "Password exceeds the maximum supported byte length"
+            );
+        }
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new IllegalArgumentException("Email already in use");
         }
@@ -48,6 +54,11 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
+        if (request.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException(
+                "Invalid email or password"
+        );
+        }
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
 

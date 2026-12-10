@@ -36,25 +36,29 @@ public class JwtUtil {
                 .compact();
     }
 
-    public UUID extractUserId(String token) {
-        String subject = Jwts.parser()
-                .verifyWith(getSigningKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload()
-                .getSubject();
-        return UUID.fromString(subject);
+    
+public UUID extractUserId(String token) {
+    String subject = Jwts.parser()
+            .verifyWith(getSigningKey())
+            .build()
+            .parseSignedClaims(token)
+            .getPayload()
+            .getSubject();
+
+    if (subject == null || subject.isBlank()) {
+        throw new IllegalArgumentException("Invalid token subject");
     }
 
-    public boolean isTokenValid(String token) {
-        try {
-            Jwts.parser()
-                    .verifyWith(getSigningKey())
-                    .build()
-                    .parseSignedClaims(token);
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
+    return UUID.fromString(subject);
+}
+
+public boolean isTokenValid(String token) {
+    try {
+        extractUserId(token);
+        return true;
+    } catch (io.jsonwebtoken.JwtException | IllegalArgumentException e) {
+        return false;
     }
+}
+
 }

@@ -1,3 +1,4 @@
+
 package com.hue.huepro.security;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -6,20 +7,21 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
+import java.util.Map;
 
-/**
- * Counts attempts per key inside a fixed window. It lives in memory, so it is per
- * server instance: fine for one server, swap for Redis if you run several.
- */
 @Component
 public class AttemptLimiter {
 
-    private static final int CLEANUP_THRESHOLD = 10_000;
+    private static final int MAX_ENTRIES = 10_000;
 
-    private record Window(Instant start, int count, Duration length) {}
+    private record Window(
+            Instant start,
+            int count,
+            Duration length
+    ) {}
 
-    private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
+    private final Map<String, Window> windows = new HashMap<>();
     private final Clock clock;
 
     @Autowired
@@ -31,32 +33,71 @@ public class AttemptLimiter {
         this.clock = clock;
     }
 
-    public boolean isBlocked(String key, int max) {
+    public synchronized boolean isBlocked(String key, int max) {
         Window current = windows.get(key);
+
         if (current == null) return false;
+
         if (expired(current)) {
-            windows.remove(key, current);
+            windows.remove(key);
             return false;
         }
+
         return current.count() >= max;
     }
 
-    public void record(String key, Duration window) {
-        Window fresh = new Window(clock.instant(), 1, window);
-        windows.merge(key, fresh, (old, replacement) ->
-                expired(old) ? replacement : new Window(old.start(), old.count() + 1, old.length()));
+    public synchronized boolean tryAcquire(
+            String key, int max, Duration window
+    ) {
+        if (isBlocked(key, max)) {
+            return false;
+        }
 
-        // Keeps memory bounded if someone floods the endpoint with different keys
-        if (windows.size() > CLEANUP_THRESHOLD) {
+        if (!windows.containsKey(key)
+                && windows.size() >= MAX_ENTRIES) {
+
             windows.values().removeIf(this::expired);
+
+            if (windows.size() >= MAX_ENTRIES) {
+                return false;
+            }
+        }
+
+        record(key, window);
+        return true;
+    }
+
+    public synchronized void record(String key, Duration window) {
+        Window current = windows.get(key);
+
+        if (current == null || expired(current)) {
+
+            if (current == null && windows.size() >= MAX_ENTRIES) {
+                windows.values().removeIf(this::expired);
+
+                if (windows.size() >= MAX_ENTRIES) {
+                    return;
+                }
+            }
+
+            windows.put(key, new Window(clock.instant(), 1, window));
+
+        } else {
+            windows.put(key, new Window(
+                    current.start(),
+                    current.count() + 1,
+                    current.length()
+            ));
         }
     }
 
-    public void reset(String key) {
+    public synchronized void reset(String key) {
         windows.remove(key);
     }
 
     private boolean expired(Window window) {
-        return window.start().plus(window.length()).isBefore(clock.instant());
+        return !clock.instant().isBefore(
+                window.start().plus(window.length())
+        );
     }
 }

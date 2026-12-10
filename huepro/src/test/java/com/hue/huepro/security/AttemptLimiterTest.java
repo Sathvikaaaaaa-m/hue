@@ -74,4 +74,40 @@ class AttemptLimiterTest {
         assertTrue(limiter.isBlocked("a", 5));
         assertFalse(limiter.isBlocked("b", 5));
     }
+
+
+    @Test
+    void tryAcquireRejectsAttemptsBeyondLimit() {
+        for (int i = 0; i < 5; i++) {
+            assertTrue(limiter.tryAcquire("a", 5, WINDOW));
+        }
+
+        assertFalse(limiter.tryAcquire("a", 5, WINDOW));
+    }
+
+    @Test
+    void tryAcquireWorksAfterWindowExpires() {
+        assertTrue(limiter.tryAcquire("a", 1, WINDOW));
+        assertFalse(limiter.tryAcquire("a", 1, WINDOW));
+
+        clock.advance(WINDOW);
+
+        assertTrue(limiter.tryAcquire("a", 1, WINDOW));
+    }
+
+    @Test
+    void limiterRejectsNewKeysAtCapacity() {
+        for (int i = 0; i < 10_000; i++) {
+            assertTrue(
+                limiter.tryAcquire("key-" + i, 5, WINDOW)
+            );
+    }
+
+    assertFalse(limiter.tryAcquire("overflow", 5, WINDOW));
+
+    clock.advance(WINDOW.plusSeconds(1));
+
+    assertTrue(limiter.tryAcquire("overflow", 5, WINDOW));
+    }
+
 }

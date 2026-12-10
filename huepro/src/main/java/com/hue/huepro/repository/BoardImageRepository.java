@@ -41,4 +41,5 @@ public interface BoardImageRepository extends JpaRepository<BoardImage, UUID> {
         UUID getBoardId();
         String getThumbUrl();
     }
+    long countByBoardId(UUID boardId);
 }

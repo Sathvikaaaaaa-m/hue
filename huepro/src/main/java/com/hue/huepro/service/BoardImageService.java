@@ -16,7 +16,7 @@ import java.util.UUID;
 
 @Service
 public class BoardImageService {
-
+    private static final int MAX_IMAGES_PER_BOARD = 100;
     private final BoardImageRepository boardImageRepository;
     private final BoardRepository boardRepository;
 
@@ -44,7 +44,12 @@ public class BoardImageService {
     public BoardImageResponse addImage(UUID boardId, BoardImageRequest request, UUID userId) {
         Board board = findBoard(boardId);
         requireOwner(board, userId);
-
+        if (boardImageRepository.countByBoardId(boardId)>= MAX_IMAGES_PER_BOARD) 
+        {
+            throw new ConflictException(
+            "A board can hold up to "+ MAX_IMAGES_PER_BOARD + " images"
+        );
+        }
         if (boardImageRepository.existsByBoardIdAndExternalId(boardId, request.getExternalId())) {
             throw new ConflictException("Image is already on this board");
         }

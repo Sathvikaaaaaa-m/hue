@@ -1,0 +1,10 @@
+target
+uploads
+.git
+.idea
+.vscode
+.env
+.env.*
+*.log
+*.iml
+**/application-local.properties

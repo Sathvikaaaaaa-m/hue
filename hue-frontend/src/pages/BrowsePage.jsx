@@ -9,6 +9,7 @@ import styles from './BrowsePage.module.css';
 const COLUMN_COUNT = 4;
 const PAGE_SIZE = 24;
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const UPLOADS_ENABLED = import.meta.env.VITE_UPLOADS_ENABLED !== 'false';
 
 // Pinterest-style: each item goes into whichever column is currently shortest
 const getColumns = (items) => {
@@ -23,13 +24,13 @@ const getColumns = (items) => {
 
 export default function BrowsePage() {
   const { user } = useAuthStore();
-  const [tab, setTab] = useState('creators');
+  const [tab, setTab] = useState(UPLOADS_ENABLED ? 'creators' : 'unsplash');
 
   // creators feed
   const [posts, setPosts] = useState([]);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
-  const [feedLoading, setFeedLoading] = useState(true);
+  const [feedLoading, setFeedLoading] = useState(UPLOADS_ENABLED);
 
   // unsplash search
   const [query, setQuery] = useState('');
@@ -80,7 +81,7 @@ export default function BrowsePage() {
   };
 
   useEffect(() => {
-    loadFeed(0);
+    if (UPLOADS_ENABLED) loadFeed(0);
   }, []);
 
   const removePost = async (post) => {
@@ -166,7 +167,9 @@ export default function BrowsePage() {
       const res = await searchImages(query, 1, 24);
       setResults(res.data.results || []);
     } catch (err) {
-      showToast('Search failed. Try again.');
+      showToast(
+        typeof err.response?.data === 'string' ? err.response.data : 'Search failed. Try again.'
+      );
     } finally {
       setSearching(false);
     }
@@ -223,12 +226,14 @@ export default function BrowsePage() {
         <h1 className={styles.heading}>Browse</h1>
 
         <div className={styles.tabs}>
-          <button
-            className={`${styles.tab} ${tab === 'creators' ? styles.tabActive : ''}`}
-            onClick={() => setTab('creators')}
-          >
-            Creators
-          </button>
+          {UPLOADS_ENABLED && (
+            <button
+              className={`${styles.tab} ${tab === 'creators' ? styles.tabActive : ''}`}
+              onClick={() => setTab('creators')}
+            >
+              Creators
+            </button>
+          )}
           <button
             className={`${styles.tab} ${tab === 'unsplash' ? styles.tabActive : ''}`}
             onClick={() => setTab('unsplash')}
@@ -252,7 +257,7 @@ export default function BrowsePage() {
           </form>
         )}
 
-        {tab === 'creators' && (
+        {tab === 'creators' && UPLOADS_ENABLED && (
           <button className={styles.postBtn} onClick={() => setShowUpload(true)}>
             + New post
           </button>
@@ -261,7 +266,7 @@ export default function BrowsePage() {
 
       {toast && <div className={styles.toast}>{toast}</div>}
 
-      {tab === 'creators' && (
+      {tab === 'creators' && UPLOADS_ENABLED && (
         <>
           {!feedLoading && posts.length === 0 && (
             <div className={styles.empty}>

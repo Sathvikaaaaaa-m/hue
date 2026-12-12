@@ -1,0 +1,24 @@
+name: Production Deployment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  production:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: Production
+      url: https://huee.onrender.com
+
+    steps:
+      - name: Verify live application
+        run: |
+          curl --fail --location \
+            --retry 5 --retry-delay 15 \
+            --max-time 120 \
+            https://huee.onrender.com
